@@ -1,3 +1,0 @@
-/home/deck/Desktop/Zhyrac's Quest/ctor/build/CMakeFiles/ctor.dir
-/home/deck/Desktop/Zhyrac's Quest/ctor/build/CMakeFiles/edit_cache.dir
-/home/deck/Desktop/Zhyrac's Quest/ctor/build/CMakeFiles/rebuild_cache.dir

@@ -1,1 +1,0 @@
-/usr/bin/c++ CMakeFiles/ctor.dir/ctor.cpp.o CMakeFiles/ctor.dir/finder.cpp.o CMakeFiles/ctor.dir/injection.cpp.o -o ctor 
