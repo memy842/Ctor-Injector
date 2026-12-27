@@ -1,12 +1,12 @@
 # Ctor - Command line injector V1.0
 
-Lightweight command like tool for dynamic library injections.
+Lightweight command line tool for dynamic library injections.
 Currently supports linux only, planning to support windows!
 
 ## Requirements
 - CMake
 - C++17 Compiler
-- Linux x86-64 (Only tested on SteamOS..g)
+- Linux x86-64 (Only tested on SteamOS..)
 
 ## Features
 - **Process Discovery**: Search for running processes via --list
