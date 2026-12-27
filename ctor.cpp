@@ -3,7 +3,7 @@
 constexpr const Cmd cmds[] {
     {"--help", &Help, "Writes relevant information, can be used on options."},
     {"--list", &List, "Lists all processes with matching prefix, expects one argument."},
-    {"-l", &List, "Shorthand for --dump"},
+    {"-l", &List, "Shorthand for --list"},
     {"--inject", &Inject, "Injects a library into a running process, expects two arguments."},
     {"-i", &Inject, "Shorthand for --inject"}
 };
