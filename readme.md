@@ -9,8 +9,12 @@ Currently supports linux only, planning to support windows!
 - Linux x86-64 (Only tested on SteamOS..)
 
 ## Features
-- **Process Discovery**: Search for running processes via --list
-- **Library Injection**: Injects dynamic libraries via --inject
+- **Process Discovery**: Lists running processes by prefix.
+e.g: `./ctor process_name`
+Running executables with matching prefix will show up with their ID.
+- **Library Injection**: Injects dynamic libraries into running processes.
+e.g: `./ctor process_name /full/path/to/.dll`
+Prefix must match one process, a confirmation prompt will appear before injection.
 
 ## Building the program
 ```bash

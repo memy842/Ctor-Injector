@@ -35,16 +35,10 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    if (!prefix) {
-        std::cout << argv[0] << ": No arguments given.\n";
-        StuckCout();
-        return 2;
-    }
+    if (path) return Inject(prefix, path);
+    if (prefix) return List(prefix);
 
-    if (!path) return List(prefix);
-    return Inject(prefix, path);
-
-
+    std::cout << argv[0] << ": No arguments given.\n";
     return 2;
 }
 
