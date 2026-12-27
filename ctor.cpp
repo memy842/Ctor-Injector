@@ -1,16 +1,30 @@
 #include "ctor.hpp"
 
+const char* arg0;
+
+bool help = false;
+bool skip = false;
+bool insensitive = false;
+
+constexpr const Flag flags[] = {
+{"--help", help},
+{"-h", help},
+{"--insensitive", insensitive},
+{"-i", insensitive},
+{"-y", skip}
+};
+
 int main(int argc, char** argv) {
 
     arg0 = argv[0];
 
     if (argc < 2) {
-        StuckCout();
+        Hint();
         return 2;
     }
 
-    const char* prefix = 0;
-    const char* path = 0;
+    const char* prefix = nullptr;
+    const char* path = nullptr;
 
     for (int i = 1; i < argc; i++) {
         if (argv[i][0] != '-') {
@@ -18,7 +32,7 @@ int main(int argc, char** argv) {
             else if (!path) path = argv[i];
             else {
                 std::cout << "Too many arguments.\n";
-                StuckCout();
+                Hint();
                 return 2;
             }
             continue;
@@ -61,7 +75,7 @@ List of flags:
 
 -h, --help            Shows this helpful message.
 -y                    Skips [y/n] confirmation after resolving the arguments.
--i, --insensitive     Disables case-sensitivity for process lookups.
+-i, --insensitive     (Not implemented yet) Disables case-sensitivity for process lookups.
 )";
 }
 
@@ -73,8 +87,6 @@ int List(const char* prefix) {
 int Inject(const char* prefix, const char* path) {
 
     err_code err;
-
-    //std::cout << "Searching for '" << argv[2] << "'..\n";
     pid_t pid = ProcFinder(prefix, err);
 
     if (err != OK) {
@@ -120,7 +132,7 @@ int Inject(const char* prefix, const char* path) {
     return 0;
 }
 
-void StuckCout() {
+inline void Hint() {
     std::cout << arg0 << ": Use '"
     <<  arg0 << " --help' for more information.\n";
 }

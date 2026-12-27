@@ -28,15 +28,15 @@ std::string GetLibName(const char* path) {
     return p.filename().string();
 }
 
-uintptr_t GetModuleBase(pid_t pid, const char* module, err_code* err) {
+uintptr_t GetModuleBase(pid_t pid, const char* module, err_code& err) {
 
-    if (err) *err = UNKNOWN;
+    err = UNKNOWN;
     fs::path p("/proc/" + std::to_string(pid) + "/maps");
 
     std::ifstream is(p);
 
     if (!is.is_open()) {
-        if (err) *err = PERM_DENIED;
+        err = PERM_DENIED;
         return 0;
     }
 
@@ -47,12 +47,12 @@ uintptr_t GetModuleBase(pid_t pid, const char* module, err_code* err) {
             std::string str(buffer);
             size_t i = str.find('-');
             uintptr_t base = std::stoull(str.substr(0, i), nullptr, 16);
-            if (err) *err = OK;
+            err = OK;
             return base;
 
         }
     }
-    if (err) *err = RESOLVE_FAIL;
+    err = RESOLVE_FAIL;
     return 0;
 }
 
@@ -100,25 +100,13 @@ int ProcFinder(const char* prefix, err_code& err) {
     for (auto proc : fs::directory_iterator(me, fs::directory_options::skip_permission_denied, ec)) {
         
         const char *name = proc.path().filename().c_str();
-        if (name[0] < '0' || name[0] > '9') {
-            #ifdef debug
-            std::cout << proc.path().c_str() << ": not a process\n";
-            #endif
-            continue;
-        }
+        if (name[0] < '0' || name[0] > '9') continue;
 
         fs::path sym_path(proc.path() / "exe");
-
-        #ifdef debug
-        std::cout << sym_path.c_str() << ": ";
-        #endif
 
         fs::path target = fs::read_symlink(fs::path(proc.path() / "exe"), ec);
 
         if (ec || !fs::is_directory(proc.path(), ec)) {
-            #ifdef debug
-            std::cout << "caught error: " << ec.message() << '\n';
-            #endif
             ec.clear();
             continue;
         }
@@ -131,9 +119,6 @@ int ProcFinder(const char* prefix, err_code& err) {
             pid = std::stoi(proc.path().filename());
             err = OK;
         }
-        #ifdef debug
-        std::cout << target.c_str() << '\n';
-        #endif
     }
     
     if (pid == -1) err = PROC_NOT_FOUND;

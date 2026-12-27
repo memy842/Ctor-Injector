@@ -39,37 +39,23 @@ void ProcessInject(pid_t pid, const char *module, err_code &err)
     }
 
     ProcessAttach(pid, err);
-    if (err)
-        return;
+    if (err) return;
 
     // get traced dlopen va ptr
     Dl_info info{};
     if (!dladdr(reinterpret_cast<const void *>(dlopen), &info)) {
-        std::cout << 1;
         err = RESOLVE_FAIL;
         return;
     }
     uintptr_t dlopen_rva = (uintptr_t)info.dli_saddr - (uintptr_t)info.dli_fbase;
-    uintptr_t dlopen_base = GetModuleBase(pid, "libc.so", &err);
-    if (err) {
-        std::cout << 3;
-        return;
-    }
+    uintptr_t dlopen_base = GetModuleBase(pid, "libc.so", err);
+    if (err) return;
 
     uintptr_t dlopen_ptr = dlopen_base + dlopen_rva;
 
-#ifdef debug
-    std::cout << "dlopen() addr: 0x" << (void *)dlopen << "\n";
-    std::cout << info.dli_fbase << ": " << info.dli_fname << "\n";
-    std::cout << info.dli_saddr << ": " << info.dli_sname << "\n";
-    std::cout << "rva: 0x" << dlopen_rva << "\n";
-#endif
-
     user_regs_struct orig_regs, mod_regs;
 
-    if (ptrace(PTRACE_GETREGS, pid, 0, &orig_regs))
-    {
-        std::cout << 2;
+    if (ptrace(PTRACE_GETREGS, pid, 0, &orig_regs)) {
         err = RESOLVE_FAIL;
         return;
     }
@@ -130,7 +116,6 @@ void ProcessInject(pid_t pid, const char *module, err_code &err)
             injected = true;
             break;
         }
-        std::cout << orig_regs.rip + 3 << " " << mod_regs.rip << "\n";
         ptrace(PTRACE_CONT, pid, 0, sig);
     }
 

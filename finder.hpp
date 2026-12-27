@@ -8,9 +8,11 @@
 
 namespace fs = std::filesystem;
 
-pid_t ProcFinder(const char* prefix, err_code& err);
+inline err_code dummy;
+
+pid_t ProcFinder(const char* prefix, err_code& err = dummy);
 void ProcDumper(const char* prefix);
-uintptr_t GetModuleBase(pid_t pid, const char* module, err_code* err = nullptr);
-std::string GetProcName(pid_t pid, err_code& err);
+uintptr_t GetModuleBase(pid_t pid, const char* module, err_code& err = dummy);
+std::string GetProcName(pid_t pid, err_code& err = dummy);
 std::string GetLibName(const char* path);
-bool IsDlPathValid(const char* _path, err_code& err);
+bool IsDlPathValid(const char* _path, err_code& err = dummy);
