@@ -1,4 +1,4 @@
-# Ctor - Command line injector V1.0
+# Ctor - Command line injector V1.1
 
 Lightweight command line tool for dynamic library injections.
 Currently supports linux only, planning to support windows!
@@ -23,5 +23,6 @@ The program works best with sudo/administrator permissions.
 `ctor.cpp/hpp`: Command-line handler
 `finder.cpp/hpp`: Data lookup logic
 `injection.cpp/hpp`: Injection logic
+`ctor_errors.hpp`: Error strings
 
 

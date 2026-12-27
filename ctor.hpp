@@ -4,16 +4,26 @@
 #include "finder.hpp"
 #include "ctor_errors.hpp"
 
-using CmdFn = int(*)(int argc, char** argv, int argi);
-
-struct Cmd {
+struct Flag {
     std::string_view name;
-    CmdFn Fn;
-    const char* desc;
+    bool& set;
 };
 
-int Help(int argc, char** argv, int argi);
-int List(int argc, char** argv, int argi);
-int Inject(int argc, char** argv, int argi);
-void StuckCout(char* arg0);
-void DumpCmds(CmdFn single_dump = nullptr); //Dumps all commmands, unless a specific function is given
+const char* arg0;
+
+bool help = false;
+bool skip = false;
+bool insensitive = false;
+
+constexpr const Flag flags[] = {
+{"--help", help},
+{"-h", help},
+{"--insensitive", insensitive},
+{"-i", insensitive},
+{"-y", skip}
+};
+
+void Help();
+int List(const char* prefix);
+int Inject(const char* prefix, const char* path);
+void StuckCout();
