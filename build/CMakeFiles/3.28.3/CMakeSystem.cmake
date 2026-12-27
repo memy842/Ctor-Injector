@@ -1,0 +1,15 @@
+set(CMAKE_HOST_SYSTEM "Linux-7.2.15-valve-stable3.9-3-1-neptune-72-g113d0e79f3b2")
+set(CMAKE_HOST_SYSTEM_NAME "Linux")
+set(CMAKE_HOST_SYSTEM_VERSION "7.2.15-valve-stable3.9-3-1-neptune-72-g113d0e79f3b2")
+set(CMAKE_HOST_SYSTEM_PROCESSOR "x86_64")
+
+
+
+set(CMAKE_SYSTEM "Linux-7.2.15-valve-stable3.9-3-1-neptune-72-g113d0e79f3b2")
+set(CMAKE_SYSTEM_NAME "Linux")
+set(CMAKE_SYSTEM_VERSION "7.2.15-valve-stable3.9-3-1-neptune-72-g113d0e79f3b2")
+set(CMAKE_SYSTEM_PROCESSOR "x86_64")
+
+set(CMAKE_CROSSCOMPILING "FALSE")
+
+set(CMAKE_SYSTEM_LOADED 1)
