@@ -1,55 +1,55 @@
 #include "injection.hpp"
 
-inline void ProcessAttach(pid_t pid, err_code &err)
-{
+inline bool ProcessAttach(pid_t pid, err_code &err) {
 
-    if (ptrace(PTRACE_ATTACH, pid, 0, 0))
-    {
+    if (ptrace(PTRACE_ATTACH, pid, 0, 0)) {
         err = PROC_ATTACH_FAIL;
-        return;
+        goto detach;
     }
 
     int status;
-    for (int i = 0; i < 10; i++)
-    {
-        if (waitpid(pid, &status, 0) <= 0)
-            break;
-        if (!WIFSTOPPED(status))
-            break;
+    for (int i = 0; i < 10; i++) {
+        if (waitpid(pid, &status, 0) <= 0) break;
+        if (!WIFSTOPPED(status)) break;
 
         int sig = WSTOPSIG(status);
 
-        if (sig == SIGSTOP)
-            return;
-
+        if (sig == SIGSTOP) {
+            err = OK;
+            return true;
+        }
         ptrace(PTRACE_CONT, pid, 0, sig);
     }
 
     err = PROC_ATTACH_FAIL;
+
+    detach:
     ProcessDetach(pid);
+    return false;
 }
 
-void ProcessInject(pid_t pid, const char *module, err_code &err)
-{ // must call after ProcAttach
+void ProcessInject(pid_t pid, const char *module, err_code &err) {
 
-    if (!module)
-    {
+    if (!module) {
         err = FILE_NOT_EXIST;
         return;
     }
-
-    ProcessAttach(pid, err);
-    if (err) return;
+    
+    if (!ProcessAttach(pid, err)) return; //fn detaches on its own if failed
 
     // get traced dlopen va ptr
     Dl_info info{};
     if (!dladdr(reinterpret_cast<const void *>(dlopen), &info)) {
         err = RESOLVE_FAIL;
+        ProcessDetach(pid);
         return;
     }
     uintptr_t dlopen_rva = (uintptr_t)info.dli_saddr - (uintptr_t)info.dli_fbase;
     uintptr_t dlopen_base = GetModuleBase(pid, "libc.so", err);
-    if (err) return;
+    if (err) {
+        ProcessDetach(pid);
+        return;
+    }
 
     uintptr_t dlopen_ptr = dlopen_base + dlopen_rva;
 
@@ -57,6 +57,7 @@ void ProcessInject(pid_t pid, const char *module, err_code &err)
 
     if (ptrace(PTRACE_GETREGS, pid, 0, &orig_regs)) {
         err = RESOLVE_FAIL;
+        ProcessDetach(pid);
         return;
     }
 
@@ -80,9 +81,12 @@ void ProcessInject(pid_t pid, const char *module, err_code &err)
         std::memcpy(&word, module + i * sizeof(long), sizeof(long));
         ptrace(PTRACE_POKETEXT, pid, mod_regs.rsp + i * sizeof(long), word);
     }
-    // word = 0;
-    std::memcpy(&word, module + (len - tail), tail);
-    ptrace(PTRACE_POKETEXT, pid, mod_regs.rsp + (len - tail), word);
+
+    if (tail > 0 ) {
+        word = 0;
+        std::memcpy(&word, module + (len - tail), tail);
+        ptrace(PTRACE_POKETEXT, pid, mod_regs.rsp + (len - tail), word);
+    }
 
     // modify regs
     mod_regs.rdi = mod_regs.rsp;

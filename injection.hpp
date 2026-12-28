@@ -9,5 +9,5 @@
 #include "ctor_errors.hpp"
 
 void ProcessInject(pid_t pid, const char* module, err_code& err); //must call after ProcAttach
-inline void ProcessAttach(pid_t pid, err_code& err); //uses ptrace and waitpid
+inline bool ProcessAttach(pid_t pid, err_code& err); //uses ptrace and waitpid
 inline void ProcessDetach(pid_t pid);

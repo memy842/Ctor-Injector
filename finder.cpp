@@ -3,17 +3,23 @@
 std::string GetProcName(pid_t pid, err_code& err) {
 
     fs::path p("/proc/" + std::to_string(pid));
+    std::error_code ec;
 
-    if (!fs::is_directory(p)) {
-        err = PROC_NOT_FOUND;
+    if (!fs::is_directory(p, ec)) {
+        if (ec == std::errc::permission_denied
+        || ec == std::errc::read_only_file_system) err = PERM_DENIED;
+        else if (ec == std::errc::no_such_file_or_directory) err = FILE_NOT_EXIST;
+        else err = UNKNOWN;
         return "Invalid";
     }
 
-    std::error_code ec;
+
     p = fs::read_symlink(fs::path(p / "exe"), ec);
 
     if (ec) {
-        if (ec == std::errc::permission_denied) err = PERM_DENIED;
+        if (ec == std::errc::permission_denied
+        || ec == std::errc::read_only_file_system) err = PERM_DENIED;
+        else if (ec == std::errc::no_such_file_or_directory) err = FILE_NOT_EXIST;
         else err = UNKNOWN;
         return "Invalid";
     }
