@@ -56,7 +56,9 @@ uintptr_t GetModuleBase(pid_t pid, const char* module, err_code& err) {
     return 0;
 }
 
-void ProcDumper(const char* prefix) {
+int ProcDumper(const char* prefix) {
+
+    if (!prefix) prefix = "";
 
     fs::path me("/proc");
     std::error_code ec;
@@ -78,16 +80,15 @@ void ProcDumper(const char* prefix) {
             continue;
         }
 
-        if (std::string_view(target.filename().c_str()).contains(prefix)) {
+        //can be nameless, filter them
+        if (target.filename().string() != "" && std::string_view(target.filename().c_str()).contains(prefix)) {
             counter++;
             pid = std::stoi(proc.path().filename());
-            std::cout << "(" << counter << ") '" << target.filename().c_str() << "' >> Process ID: " << pid << "\n";
+            std::cout << "'" << target.filename().c_str() << "' >> Process ID: " << pid << "\n";
         }
     }
 
-    if (!counter) {
-        std::cout << "Zero processes found.\n";
-    }
+    return counter;
 }
 
 int ProcFinder(const char* prefix, err_code& err) {
@@ -126,12 +127,6 @@ int ProcFinder(const char* prefix, err_code& err) {
     return pid;
 }
 
-#ifdef _WIN32
-std::string_view suffix = ".dll";
-#elifdef __linux__
-std::string_view suffix = ".so";
-#endif
-
 bool IsDlPathValid(const char* _path, err_code& err) {
     fs::path path(_path);
     std::error_code ec;
@@ -147,12 +142,18 @@ bool IsDlPathValid(const char* _path, err_code& err) {
     }
 
     std::string_view file(path.filename().c_str());
-    int i = file.size() - suffix.size();
 
-    if (file.substr(i) != suffix) {
+    #ifdef _WIN32
+    std::string_view suffix = ".dll";
+    #elifdef __linux__
+    std::string_view suffix = ".so";
+
+    size_t i = file.find(suffix); //checking if .so exists, and if its .so.
+    if (i == std::string::npos || !file.ends_with(suffix) && file[i + 3] != '.') {
         err = FILE_NOT_DL;
         return false;
     }
+    #endif
 
     return true;
 }

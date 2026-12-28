@@ -2,17 +2,22 @@
 
 const char* arg0;
 
-bool help = false;
-bool skip = false;
-bool insensitive = false;
+//optional flags
+inline bool skip = false;
+inline bool help = false; //shows Help() and exits immediately
 
-constexpr const Flag flags[] = {
+constexpr const Bool_Flag b_flags[] = {
 {"--help", help},
 {"-h", help},
-{"--insensitive", insensitive},
-{"-i", insensitive},
 {"-y", skip}
 };
+
+constexpr const Enum_Flag e_flags[] = {
+{"--list", Op::List},
+{"--inject", Op::Inject},
+};
+
+inline Op operation = Op::None;
 
 int main(int argc, char** argv) {
 
@@ -24,44 +29,87 @@ int main(int argc, char** argv) {
     }
 
     const char* prefix = nullptr;
-    const char* path = nullptr;
+    const char* path   = nullptr;
 
+    int counter = 0;
     for (int i = 1; i < argc; i++) {
-        if (argv[i][0] != '-') {
-            if (!prefix) prefix = argv[i];
-            else if (!path) path = argv[i];
-            else {
-                std::cout << "Too many arguments.\n";
+        if (argv[i][0] != '-') { //is it not a flag?
+            counter++;
+            switch (counter) {
+                case 1:
+                prefix = argv[i];
+                continue;
+
+                case 2:
+                path = argv[i];
+                continue;
+
+                default:
+                Log(std::cerr) << "Too many arguments.\n";
                 Hint();
                 return 2;
             }
-            continue;
         }
-        for (auto flag : flags) {
+        //loops below check bool/enum flags..
+        for (auto flag : b_flags) {
             if (flag.name == argv[i]) {
                 flag.set = true;
+                continue;
+            }
+        }
+
+        for (auto flag : e_flags) {
+            if (flag.name == argv[i]) {
+                switch (operation) {
+
+                    case Op::None:
+                    operation = flag.op;
+                    continue;
+
+                    default:
+                    if (operation != flag.op) {
+                        Log(std::cerr) << "More than one explicit flag provided.\n";
+                        Hint();
+                        return 2;
+                    }
+                }
             }
         }
     }
 
-    if (help) {
-        Help();
-        return 0;
+    switch (operation) { //explicit operations
+        case Op::Inject:
+        return Inject(prefix, path);
+
+        case Op::List:
+        return List(prefix);
+    }
+    //nothing explicit, what now?
+    switch (counter) { //positional operations!
+
+        case 1:
+        operation = Op::List;
+        return List(prefix);
+
+        case 2:
+        operation = Op::Inject;
+        return Inject(prefix, path);
     }
 
-    if (path) return Inject(prefix, path);
-    if (prefix) return List(prefix);
+    if (help) return Help(); //check help now
 
-    std::cout << argv[0] << ": No arguments given.\n";
+    //if you get here you're a genius
+    Log(std::cerr) << "Fatal error!\n";
     return 2;
 }
 
-void Help() {
+int Help(Op operation) {
 
-    std::cout
-        << "Command: " << arg0 << " <flags> <argument_1> <argument_2>\n\n"
-        <<
-R"(Accepts flags and arguments in any order, ignores unrecognized flags.
+    switch (operation) {
+        case Op::None:
+            std::cout
+            << "Command: " << arg0 << " <flags> <argument_1> <argument_2>\n\n"
+            << R"(Accepts flags and arguments in any order, ignores unrecognized flags.
 
 
 First given argument expects the name of the process' executable, or a prefix/substring of it.
@@ -73,29 +121,66 @@ Passing two arguments searches for one process to inject the dynamic library to.
 Note: This tool works best with sudo/administrator permissions.
 List of flags:
 
--h, --help            Shows this helpful message.
--y                    Skips [y/n] confirmation after resolving the arguments.
--i, --insensitive     (Not implemented yet) Disables case-sensitivity for process lookups.
+-h, --help            Shows this helpful message, can be used with explicit flags or operations. 
+-y                    Skips [y/n] confirmation after resolving all the arguments.
+
+Explicit flags: 
+
+--list                Lists processes.
+--inject              Injects a library.
 )";
+        return 0;
+
+        case Op::List:
+            std::cout
+            << "Command: " << arg0 << " <prefix>\n\n"
+            << R"(Lists all processes whom executable's name matches the first argument, or a prefix/substring of it.
+)";
+        return 0;
+
+        case Op::Inject:
+            std::cout
+            << "Command: " << arg0 << " <prefix> <.so/.dll file path> \n\n"
+            << R"(Injects a dynamic library file into a running process.
+First argument expects the name of the process' executable, or a prefix/substring of it.
+Second argument expects the full file path of the dynamic library file to inject.
+)";
+        return 0;
+    }
+
+    Log(std::cerr) << "Oops.. I might need help myself.";
+    return 2;
 }
 
 int List(const char* prefix) {
-    ProcDumper(prefix);
+
+    if (help) return Help(operation);
+
+    int counter = ProcDumper(prefix);
+    if (counter) Log() << counter << " Processes found.\n";
+    else Log(std::cerr) << "Zero processes found.\n";
     return 0;
 }
 
 int Inject(const char* prefix, const char* path) {
 
+    if (help) return Help(operation);
+
+    if (!prefix || !path) {
+        Log(std::cerr) << "To inject, you must provide 2 arguments.\n";
+        return 2;
+    }
+
     err_code err;
     pid_t pid = ProcFinder(prefix, err);
 
     if (err != OK) {
-        std::cout << GetErrorString(err) << "\n";
+        Log(std::cerr) << GetErrorString(err) << "\n";
         return 2;
     }
 
     if (!IsDlPathValid(path, err)) {
-        std::cout << GetErrorString(err) << "\n";
+        Log(std::cerr) << GetErrorString(err) << "\n";
         return 2;
     }
 
@@ -107,7 +192,7 @@ int Inject(const char* prefix, const char* path) {
 
     if (GetModuleBase(pid, lib_name.c_str())) {
 
-        std::cout << "Already injected!\n";
+        Log() << "Already injected!\n";
         return 0;
     }
 
@@ -117,22 +202,26 @@ int Inject(const char* prefix, const char* path) {
         std::string str;
         std::getline(std::cin, str);
         if (str.size() != 1 || std::tolower((unsigned char)str[0]) != 'y')  {
-            std::cout << "Aborted.\n";
+            Log() << "Aborted.\n";
             return 0;
         }
     }
     
     ProcessInject(pid, path, err);
     if (err != OK) {
-        std::cout << GetErrorString(err) << "\nInjection aborted.\n";
+        Log(std::cerr) << GetErrorString(err) << "\nInjection aborted.\n";
         return 2;
     }
 
-    std::cout << "Injected successfully!\n";
+    Log() << "Injected successfully!\n";
     return 0;
 }
 
 inline void Hint() {
-    std::cout << arg0 << ": Use '"
+    Log() << "Use '"
     <<  arg0 << " --help' for more information.\n";
+}
+
+ inline std::ostream& Log(std::ostream& out) {
+    return out << arg0 << ": ";
 }

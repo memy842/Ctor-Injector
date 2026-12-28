@@ -11,7 +11,7 @@ namespace fs = std::filesystem;
 inline err_code dummy;
 
 pid_t ProcFinder(const char* prefix, err_code& err = dummy);
-void ProcDumper(const char* prefix);
+int ProcDumper(const char* prefix = ""); //returns count
 uintptr_t GetModuleBase(pid_t pid, const char* module, err_code& err = dummy);
 std::string GetProcName(pid_t pid, err_code& err = dummy);
 std::string GetLibName(const char* path);
