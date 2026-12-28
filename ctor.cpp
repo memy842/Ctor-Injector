@@ -4,7 +4,7 @@ const char* arg0;
 
 //optional flags
 inline bool skip = false;
-inline bool help = false; //shows Help() and exits immediately
+inline bool help = false;
 
 constexpr const Bool_Flag b_flags[] = {
 {"--help", help},
@@ -109,8 +109,7 @@ int Help(Op operation) {
         case Op::None:
             std::cout
             << "Command: " << arg0 << " <flags> <argument_1> <argument_2>\n\n"
-            << R"(Accepts flags and arguments in any order, ignores unrecognized flags.
-
+            << R"(Accepts flags in any order, arguments are position dependant, ignores unrecognized flags.
 
 First given argument expects the name of the process' executable, or a prefix/substring of it.
 Second given argument expects the full file path of a dynamic library file to inject.
@@ -157,7 +156,7 @@ int List(const char* prefix) {
     if (help) return Help(operation);
 
     int counter = ProcDumper(prefix);
-    if (counter) Log() << counter << " Processes found.\n";
+    if (counter) Log() << "Processes found: " << counter << ".\n";
     else Log(std::cerr) << "Zero processes found.\n";
     return 0;
 }

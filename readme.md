@@ -1,4 +1,4 @@
-# Ctor - Command Line Inje_ctor V1.0.3
+# Ctor - Command Line Inje_ctor V1.0
 
 Ctor is a lightweight command line tool for dynamic library injections.
 Currently supports linux only, planning to support windows!
